@@ -1,0 +1,40 @@
+export function formatCurrency(value) {
+  if (value === null || value === undefined || Number.isNaN(Number(value))) {
+    return "0 đ";
+  }
+  return new Intl.NumberFormat("vi-VN").format(Number(value)) + " đ";
+}
+
+export function formatDateTime(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleString("vi-VN");
+}
+
+export const DELIVERY_STATUS_META = {
+  PENDING: { label: "Chờ xác nhận", className: "badge-warning" },
+  CONFIRMED: { label: "Đã xác nhận", className: "badge-info" },
+  IN_TRANSIT: { label: "Đang giao hàng", className: "badge-primary" },
+  DELIVERED: { label: "Đã giao thành công", className: "badge-success" },
+  CANCELLED: { label: "Đã hủy", className: "badge-danger" },
+};
+
+export const CUSTOMER_STATUS_META = {
+  ACTIVE: { label: "Hoạt động", className: "badge-success" },
+  INACTIVE: { label: "Tạm khóa", className: "badge-danger" },
+};
+
+export function extractApiError(error, fallbackMessage = "Có lỗi xảy ra!") {
+  const data = error?.response?.data;
+  if (!data) {
+    return error?.message || fallbackMessage;
+  }
+  if (data.errors && typeof data.errors === "object") {
+    const details = Object.entries(data.errors)
+      .map(([field, msg]) => `${field}: ${msg}`)
+      .join("\n");
+    return `${data.message || "Dữ liệu không hợp lệ"}\n${details}`;
+  }
+  return data.message || fallbackMessage;
+}
