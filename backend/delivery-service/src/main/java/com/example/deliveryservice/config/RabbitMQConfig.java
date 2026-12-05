@@ -17,6 +17,8 @@ public class RabbitMQConfig {
     public static final String DELIVERY_DLX = "delivery.events.dlx";
     public static final String DELIVERY_DLQ = "customer.delivery-created.dlq";
     public static final String DELIVERY_DLQ_ROUTING_KEY = "delivery.created.dead";
+    public static final String STRING_DEMO_QUEUE = "lab04.string-demo.queue";
+    public static final String STRING_DEMO_ROUTING_KEY = "lab04.string";
 
     @Bean
     DirectExchange deliveryExchange() {
@@ -26,6 +28,16 @@ public class RabbitMQConfig {
     @Bean
     DirectExchange deliveryDeadLetterExchange() {
         return new DirectExchange(DELIVERY_DLX, true, false);
+    }
+
+    @Bean
+    Queue stringDemoQueue() {
+        return QueueBuilder.durable(STRING_DEMO_QUEUE).build();
+    }
+
+    @Bean
+    Binding stringDemoBinding(Queue stringDemoQueue, DirectExchange deliveryExchange) {
+        return BindingBuilder.bind(stringDemoQueue).to(deliveryExchange).with(STRING_DEMO_ROUTING_KEY);
     }
 
     @Bean
