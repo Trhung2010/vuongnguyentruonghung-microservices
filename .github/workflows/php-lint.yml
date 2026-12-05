@@ -1,17 +1,62 @@
-name: PHP syntax check
+name: PHP checks
+
 on:
   push:
-    branches: [feature/php-web-buoi1-4]
+    branches: [main, fix/php-web-smoke-tests]
   pull_request:
     branches: [main]
+
 jobs:
-  php-lint:
+  php-checks:
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+          MYSQL_DATABASE: htsv_php_practice
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
+          extensions: mysqli, pdo_mysql
+          coverage: none
+
       - name: Lint all PHP files
         run: |
           find php-web-practice -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Create database schema and seed test data
+        run: |
+          php php-web-practice/buoi3/create_db.php
+          php php-web-practice/buoi3/create_tables.php
+          php php-web-practice/buoi3/seed.php
+
+      - name: Verify MySQLi and PDO data
+        run: php php-web-practice/tests/smoke.php
+
+      - name: Smoke test website routes
+        run: |
+          php -S 127.0.0.1:8080 php-web-practice/buoi4/index.php > /tmp/php-web-server.log 2>&1 &
+          echo $! > /tmp/php-web-server.pid
+          for attempt in $(seq 1 20); do
+            if curl -sS http://127.0.0.1:8080/ -o /dev/null; then break; fi
+            sleep 1
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/)" = "200"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/product)" = "200"
+          test "$(curl -s -o /dev/null -w '%{http_code}' 'http://127.0.0.1:8080/detail?id=1')" = "200"
+          test "$(curl -s -o /dev/null -w '%{http_code}' 'http://127.0.0.1:8080/detail?id=999999')" = "404"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/route-khong-ton-tai)" = "404"
+          test "$(curl -s -o /dev/null -w '%{http_code}' 'http://127.0.0.1:8080/?template=2')" = "200"
+          kill "$(cat /tmp/php-web-server.pid)"
