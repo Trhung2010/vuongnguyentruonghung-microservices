@@ -27,7 +27,7 @@ try {
         $alias='san-pham-thuc-hanh-'.$i;
         $detail='Dữ liệu mẫu được tạo tự động để thực hành truy vấn và CRUD.';
         $price=150000 + ($i*12500);
-        $image='product-placeholder.svg';
+        $image='hinhsp_'.$i.'.jpg';
         $productStmt->bind_param('ssiisds',$name,$alias,$catId,$brandId,$detail,$price,$image);
         $productStmt->execute();
     }
