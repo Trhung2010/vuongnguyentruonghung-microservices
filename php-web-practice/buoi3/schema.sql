@@ -94,7 +94,7 @@ CREATE TABLE IF NOT EXISTS htsv_orders (
   CONSTRAINT fk_order_user FOREIGN KEY(user_id) REFERENCES htsv_users(user_id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
-CREATE TABLE IF NOT EXISTS htsv_order_details (
+CREATE TABLE IF NOT EXISTS order_details (
   order_detail_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   order_id INT UNSIGNED NOT NULL,
   product_id INT UNSIGNED NOT NULL,
