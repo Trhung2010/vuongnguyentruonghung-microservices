@@ -1,0 +1,1 @@
+<aside class="sidebar"><h2>Danh mục</h2><a href="<?= h(url('product')) ?>">Tất cả sản phẩm</a><a href="<?= h(url('product')) ?>?q=điện thoại">Điện thoại</a><a href="<?= h(url('product')) ?>?q=laptop">Laptop</a><a href="<?= h(url('product')) ?>?q=phụ kiện">Phụ kiện</a><div class="side-note"><strong>HTSV Store</strong><p>Website thực hành PHP, MySQL và routing.</p></div></aside>

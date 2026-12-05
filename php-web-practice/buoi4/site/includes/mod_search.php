@@ -1,0 +1,1 @@
+<form class="search" action="<?= h(url('product')) ?>" method="get"><input type="search" name="q" value="<?= h($_GET['q']??'') ?>" placeholder="Tìm sản phẩm..."><button type="submit">Tìm kiếm</button></form>
