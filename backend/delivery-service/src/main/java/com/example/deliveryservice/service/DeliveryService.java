@@ -163,8 +163,9 @@ public class DeliveryService {
     public void delete(Long id) {
         Delivery delivery = deliveryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn giao hàng với ID: " + id));
+        // Hủy mềm: giữ lại vận đơn để tra cứu lịch sử và đối soát.
         delivery.setStatus("CANCELLED");
-        deliveryRepository.delete(delivery);
+        deliveryRepository.save(delivery);
     }
 
     private String resolvePickupAddress(DeliveryRequest request, CustomerResponse customer) {
