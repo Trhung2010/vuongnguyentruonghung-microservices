@@ -8,6 +8,7 @@ import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.beans.factory.annotation.Qualifier;
 
 @Configuration
 public class RabbitMQConfig {
@@ -37,7 +38,8 @@ public class RabbitMQConfig {
     }
 
     @Bean
-    Binding stringDemoBinding(Queue stringDemoQueue, DirectExchange deliveryExchange) {
+    Binding stringDemoBinding(@Qualifier("stringDemoQueue") Queue stringDemoQueue,
+            @Qualifier("deliveryExchange") DirectExchange deliveryExchange) {
         return BindingBuilder.bind(stringDemoQueue).to(deliveryExchange).with(STRING_DEMO_ROUTING_KEY);
     }
 
@@ -55,7 +57,8 @@ public class RabbitMQConfig {
     }
 
     @Bean
-    Binding deliveryCreatedBinding(Queue customerDeliveryCreatedQueue, DirectExchange deliveryExchange) {
+    Binding deliveryCreatedBinding(@Qualifier("customerDeliveryCreatedQueue") Queue customerDeliveryCreatedQueue,
+            @Qualifier("deliveryExchange") DirectExchange deliveryExchange) {
         return BindingBuilder.bind(customerDeliveryCreatedQueue)
                 .to(deliveryExchange)
                 .with(DELIVERY_ROUTING_KEY);
@@ -63,8 +66,8 @@ public class RabbitMQConfig {
 
     @Bean
     Binding deliveryDeadLetterBinding(
-            Queue customerDeliveryCreatedDeadLetterQueue,
-            DirectExchange deliveryDeadLetterExchange) {
+            @Qualifier("customerDeliveryCreatedDeadLetterQueue") Queue customerDeliveryCreatedDeadLetterQueue,
+            @Qualifier("deliveryDeadLetterExchange") DirectExchange deliveryDeadLetterExchange) {
         return BindingBuilder.bind(customerDeliveryCreatedDeadLetterQueue)
                 .to(deliveryDeadLetterExchange)
                 .with(DELIVERY_DLQ_ROUTING_KEY);
