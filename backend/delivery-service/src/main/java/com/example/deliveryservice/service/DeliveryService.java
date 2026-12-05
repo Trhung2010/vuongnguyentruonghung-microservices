@@ -8,6 +8,8 @@ import com.example.deliveryservice.exception.BadRequestException;
 import com.example.deliveryservice.exception.ResourceNotFoundException;
 import com.example.deliveryservice.repository.DeliveryRepository;
 import com.example.deliveryservice.repository.ServiceTypeRepository;
+import com.example.deliveryservice.messaging.DeliveryEventProducer;
+import com.example.shared.messaging.DeliveryCreatedEvent;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,14 +27,17 @@ public class DeliveryService {
     private final DeliveryRepository deliveryRepository;
     private final ServiceTypeRepository serviceTypeRepository;
     private final CustomerClient customerClient;
+    private final DeliveryEventProducer deliveryEventProducer;
 
     public DeliveryService(
             DeliveryRepository deliveryRepository,
             ServiceTypeRepository serviceTypeRepository,
-            CustomerClient customerClient) {
+            CustomerClient customerClient,
+            DeliveryEventProducer deliveryEventProducer) {
         this.deliveryRepository = deliveryRepository;
         this.serviceTypeRepository = serviceTypeRepository;
         this.customerClient = customerClient;
+        this.deliveryEventProducer = deliveryEventProducer;
     }
 
     public CustomerResponse getCustomerInfo(Long customerId) {
@@ -113,7 +118,22 @@ public class DeliveryService {
         delivery.setNote(request.note() != null ? request.note().trim() : null);
         delivery.setServiceType(serviceType);
 
-        return toResponse(deliveryRepository.save(delivery));
+        Delivery savedDelivery = deliveryRepository.save(delivery);
+        DeliveryResponse response = toResponse(savedDelivery);
+
+        // Gửi sự kiện sau khi đã có ID vận đơn; Customer Service xử lý độc lập qua RabbitMQ.
+        deliveryEventProducer.publish(new DeliveryCreatedEvent(
+                UUID.randomUUID().toString(),
+                savedDelivery.getCustomerId(),
+                savedDelivery.getId(),
+                savedDelivery.getTrackingCode(),
+                savedDelivery.getReceiverName(),
+                savedDelivery.getDeliveryAddress(),
+                savedDelivery.getTotalAmount(),
+                LocalDateTime.now()
+        ));
+
+        return response;
     }
 
     @Transactional
@@ -163,8 +183,9 @@ public class DeliveryService {
     public void delete(Long id) {
         Delivery delivery = deliveryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn giao hàng với ID: " + id));
+        // Hủy mềm: giữ lại vận đơn để tra cứu lịch sử và đối soát.
         delivery.setStatus("CANCELLED");
-        deliveryRepository.delete(delivery);
+        deliveryRepository.save(delivery);
     }
 
     private String resolvePickupAddress(DeliveryRequest request, CustomerResponse customer) {
