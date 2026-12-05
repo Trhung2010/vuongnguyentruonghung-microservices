@@ -1,0 +1,1 @@
+<section class="text-page"><p class="eyebrow">ABOUT</p><h1>Về HTSV Store</h1><p>Website thực hành môn Lập trình Web, minh họa cấu trúc thư mục, routing PHP, include component, truy vấn MySQL và template layout.</p></section>

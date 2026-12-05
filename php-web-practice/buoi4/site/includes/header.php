@@ -1,0 +1,1 @@
+<header class="site-header"><a class="brand" href="<?= h(url('/')) ?>"><span class="brand-mark">H</span><span>HTSV Store<small>EVERYDAY TECHNOLOGY</small></span></a><nav><a href="<?= h(url('/')) ?>">Trang chủ</a><a href="<?= h(url('product')) ?>">Sản phẩm</a><a href="<?= h(url('about')) ?>">Giới thiệu</a><a href="<?= h(url('contact')) ?>">Liên hệ</a></nav></header>
