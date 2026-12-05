@@ -14,6 +14,14 @@ public class DeliveryEventProducer {
         this.rabbitTemplate = rabbitTemplate;
     }
 
+    public void publishText(String message) {
+        rabbitTemplate.convertAndSend(
+                RabbitMQConfig.DELIVERY_EXCHANGE,
+                RabbitMQConfig.STRING_DEMO_ROUTING_KEY,
+                message
+        );
+    }
+
     public void publish(DeliveryCreatedEvent event) {
         rabbitTemplate.convertAndSend(
                 RabbitMQConfig.DELIVERY_EXCHANGE,
