@@ -37,8 +37,8 @@ export default function HomePage() {
       <section className="hero-box">
         <h1>Dịch vụ Vận chuyển & Giao hàng Nhanh</h1>
         <p>
-          Hệ thống quản lý vận chuyển xây dựng theo kiến trúc Microservices:
-          Customer Service (MySQL - 8081) kết nối đồng bộ qua RestClient với Delivery Service (SQL Server - 8082).
+          Hệ thống quản lý vận chuyển theo kiến trúc 5 Microservices: Customer (8081), Delivery (8082), Driver (8083),
+          Assignment (8084) và Payment (8085), giao tiếp đồng bộ qua RestClient và bất đồng bộ qua RabbitMQ.
         </p>
         <div className="hero-actions">
           <Link to="/create-delivery" className="btn btn-success">

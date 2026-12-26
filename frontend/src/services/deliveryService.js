@@ -5,6 +5,14 @@ export const deliveryService = {
     const response = await deliveryApi.get("/deliveries");
     return response.data;
   },
+  search: async (params) => {
+    const response = await deliveryApi.get("/deliveries/search", { params });
+    return response.data;
+  },
+  triggerReminderScheduler: async () => {
+    const response = await deliveryApi.post("/deliveries/scheduler/run");
+    return response.data;
+  },
   getById: async (id) => {
     const response = await deliveryApi.get(`/deliveries/${id}`);
     return response.data;

@@ -51,6 +51,17 @@ BEGIN
 END
 GO
 
+IF OBJECT_ID('dbo.processed_events', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.processed_events (
+        id BIGINT IDENTITY(1,1) PRIMARY KEY,
+        event_id NVARCHAR(80) NOT NULL UNIQUE,
+        event_type NVARCHAR(60) NOT NULL,
+        processed_at DATETIME2 NOT NULL DEFAULT SYSDATETIME()
+    );
+END
+GO
+
 IF NOT EXISTS (SELECT 1 FROM dbo.service_types)
 BEGIN
     INSERT INTO dbo.service_types (code, name, description, base_fee, fee_per_kg, estimated_hours, active) VALUES

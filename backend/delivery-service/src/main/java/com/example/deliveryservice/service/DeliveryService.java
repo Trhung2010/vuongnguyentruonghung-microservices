@@ -6,8 +6,13 @@ import com.example.deliveryservice.entity.Delivery;
 import com.example.deliveryservice.entity.ServiceType;
 import com.example.deliveryservice.exception.BadRequestException;
 import com.example.deliveryservice.exception.ResourceNotFoundException;
+import com.example.deliveryservice.messaging.DeliveryEventProducer;
 import com.example.deliveryservice.repository.DeliveryRepository;
 import com.example.deliveryservice.repository.ServiceTypeRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,17 +27,22 @@ import java.util.UUID;
 @Service
 public class DeliveryService {
 
+    private static final Logger log = LoggerFactory.getLogger(DeliveryService.class);
+
     private final DeliveryRepository deliveryRepository;
     private final ServiceTypeRepository serviceTypeRepository;
     private final CustomerClient customerClient;
+    private final DeliveryEventProducer eventProducer;
 
     public DeliveryService(
             DeliveryRepository deliveryRepository,
             ServiceTypeRepository serviceTypeRepository,
-            CustomerClient customerClient) {
+            CustomerClient customerClient,
+            DeliveryEventProducer eventProducer) {
         this.deliveryRepository = deliveryRepository;
         this.serviceTypeRepository = serviceTypeRepository;
         this.customerClient = customerClient;
+        this.eventProducer = eventProducer;
     }
 
     public CustomerResponse getCustomerInfo(Long customerId) {
@@ -45,6 +55,22 @@ public class DeliveryService {
                 .stream()
                 .map(this::toResponse)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<DeliveryResponse> search(String keyword, String status, int page, int size) {
+        Page<Delivery> result = deliveryRepository.search(
+                keyword != null ? keyword.trim() : null,
+                status != null ? status.trim() : null,
+                PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100), Sort.by(Sort.Direction.DESC, "createdAt"))
+        );
+        return new PageResponse<>(
+                result.getContent().stream().map(this::toResponse).toList(),
+                result.getNumber(),
+                result.getSize(),
+                result.getTotalElements(),
+                result.getTotalPages()
+        );
     }
 
     @Transactional(readOnly = true)
@@ -113,7 +139,25 @@ public class DeliveryService {
         delivery.setNote(request.note() != null ? request.note().trim() : null);
         delivery.setServiceType(serviceType);
 
-        return toResponse(deliveryRepository.save(delivery));
+        Delivery saved = deliveryRepository.save(delivery);
+        log.info("Created delivery id={} trackingCode={} totalAmount={}",
+                saved.getId(), saved.getTrackingCode(), saved.getTotalAmount());
+
+        eventProducer.sendDeliveryCreatedEvent(new DeliveryCreatedEvent(
+                UUID.randomUUID().toString(),
+                saved.getId(),
+                saved.getTrackingCode(),
+                saved.getCustomerId(),
+                saved.getCustomerName(),
+                saved.getPickupAddress(),
+                saved.getDeliveryAddress(),
+                saved.getShippingFee(),
+                saved.getCodAmount(),
+                saved.getTotalAmount(),
+                saved.getCreatedAt()
+        ));
+
+        return toResponse(saved);
     }
 
     @Transactional
@@ -148,23 +192,66 @@ public class DeliveryService {
         delivery.setNote(request.note() != null ? request.note().trim() : null);
         delivery.setServiceType(serviceType);
 
-        return toResponse(deliveryRepository.save(delivery));
+        Delivery saved = deliveryRepository.save(delivery);
+        log.info("Created delivery id={} trackingCode={} totalAmount={}",
+                saved.getId(), saved.getTrackingCode(), saved.getTotalAmount());
+
+        eventProducer.sendDeliveryCreatedEvent(new DeliveryCreatedEvent(
+                UUID.randomUUID().toString(),
+                saved.getId(),
+                saved.getTrackingCode(),
+                saved.getCustomerId(),
+                saved.getCustomerName(),
+                saved.getPickupAddress(),
+                saved.getDeliveryAddress(),
+                saved.getShippingFee(),
+                saved.getCodAmount(),
+                saved.getTotalAmount(),
+                saved.getCreatedAt()
+        ));
+
+        return toResponse(saved);
     }
 
     @Transactional
     public DeliveryResponse updateStatus(Long id, DeliveryStatusRequest request) {
         Delivery delivery = deliveryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn giao hàng với ID: " + id));
-        delivery.setStatus(request.status());
-        return toResponse(deliveryRepository.save(delivery));
+        String oldStatus = delivery.getStatus();
+        String newStatus = request.status().trim().toUpperCase();
+        delivery.setStatus(newStatus);
+        Delivery saved = deliveryRepository.save(delivery);
+        log.info("Updated delivery id={} status {} -> {}", id, oldStatus, newStatus);
+
+        eventProducer.sendDeliveryStatusChangedEvent(new DeliveryStatusChangedEvent(
+                UUID.randomUUID().toString(),
+                saved.getId(),
+                saved.getTrackingCode(),
+                oldStatus,
+                newStatus,
+                LocalDateTime.now()
+        ));
+
+        return toResponse(saved);
     }
 
     @Transactional
     public void delete(Long id) {
         Delivery delivery = deliveryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn giao hàng với ID: " + id));
+        String oldStatus = delivery.getStatus();
         delivery.setStatus("CANCELLED");
         deliveryRepository.delete(delivery);
+        log.info("Deleted delivery id={} trackingCode={}", id, delivery.getTrackingCode());
+
+        eventProducer.sendDeliveryStatusChangedEvent(new DeliveryStatusChangedEvent(
+                UUID.randomUUID().toString(),
+                delivery.getId(),
+                delivery.getTrackingCode(),
+                oldStatus,
+                "CANCELLED",
+                LocalDateTime.now()
+        ));
     }
 
     private String resolvePickupAddress(DeliveryRequest request, CustomerResponse customer) {

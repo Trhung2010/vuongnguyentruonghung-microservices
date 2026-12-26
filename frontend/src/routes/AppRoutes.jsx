@@ -9,6 +9,9 @@ import DashboardPage from "../pages/admin/DashboardPage";
 import CustomersPage from "../pages/admin/CustomersPage";
 import ServiceTypesPage from "../pages/admin/ServiceTypesPage";
 import DeliveriesPage from "../pages/admin/DeliveriesPage";
+import DriversPage from "../pages/admin/DriversPage";
+import AssignmentsPage from "../pages/admin/AssignmentsPage";
+import PaymentsPage from "../pages/admin/PaymentsPage";
 
 export default function AppRoutes() {
   return (
@@ -26,6 +29,9 @@ export default function AppRoutes() {
           <Route path="customers" element={<CustomersPage />} />
           <Route path="service-types" element={<ServiceTypesPage />} />
           <Route path="deliveries" element={<DeliveriesPage />} />
+          <Route path="drivers" element={<DriversPage />} />
+          <Route path="assignments" element={<AssignmentsPage />} />
+          <Route path="payments" element={<PaymentsPage />} />
         </Route>
       </Routes>
     </BrowserRouter>

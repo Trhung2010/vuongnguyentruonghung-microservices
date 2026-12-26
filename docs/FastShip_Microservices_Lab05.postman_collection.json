@@ -1,0 +1,143 @@
+{
+  "info": {
+    "name": "FastShip Microservices - Lab 05",
+    "description": "Postman Collection kiem thu 5 Microservices (Customer, Delivery, Driver, Assignment, Payment), RestClient va RabbitMQ.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Customer Service (8081)",
+      "item": [
+        {
+          "name": "Get All Customers",
+          "request": { "method": "GET", "url": "http://localhost:8081/api/customers" }
+        },
+        {
+          "name": "Search Customers (Pagination)",
+          "request": { "method": "GET", "url": "http://localhost:8081/api/customers/search?keyword=An&status=ACTIVE&page=0&size=10" }
+        },
+        {
+          "name": "Create Customer",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Nguyễn Minh Tuấn\",\n  \"phone\": \"0909888777\",\n  \"email\": \"tuan.nguyen@gmail.com\",\n  \"status\": \"ACTIVE\"\n}"
+            },
+            "url": "http://localhost:8081/api/customers"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Delivery Service (8082)",
+      "item": [
+        {
+          "name": "Get Service Types",
+          "request": { "method": "GET", "url": "http://localhost:8082/api/service-types" }
+        },
+        {
+          "name": "Search Deliveries (Pagination)",
+          "request": { "method": "GET", "url": "http://localhost:8082/api/deliveries/search?keyword=DLV&page=0&size=10" }
+        },
+        {
+          "name": "Test RestClient Delivery -> Customer",
+          "request": { "method": "GET", "url": "http://localhost:8082/api/deliveries/customer-check/1" }
+        },
+        {
+          "name": "Create Delivery (RestClient + RabbitMQ)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": 1,\n  \"customerAddressId\": 1,\n  \"serviceTypeId\": 2,\n  \"receiverName\": \"Lê Minh Tâm\",\n  \"receiverPhone\": \"0912345678\",\n  \"deliveryAddress\": \"250 Cách Mạng Tháng 8, Quận 3, TP. Hồ Chí Minh\",\n  \"packageDescription\": \"Hộp linh kiện điện tử\",\n  \"weightKg\": 2.5,\n  \"codAmount\": 450000,\n  \"note\": \"Gọi trước khi giao\"\n}"
+            },
+            "url": "http://localhost:8082/api/deliveries"
+          }
+        },
+        {
+          "name": "Update Delivery Status (RabbitMQ sync)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"DELIVERED\"\n}" },
+            "url": "http://localhost:8082/api/deliveries/4/status"
+          }
+        },
+        {
+          "name": "Trigger @Scheduled Reminder",
+          "request": { "method": "POST", "url": "http://localhost:8082/api/deliveries/scheduler/run" }
+        }
+      ]
+    },
+    {
+      "name": "3. Driver Service (8083)",
+      "item": [
+        {
+          "name": "Get All Drivers",
+          "request": { "method": "GET", "url": "http://localhost:8083/api/drivers" }
+        },
+        {
+          "name": "Get Available Drivers",
+          "request": { "method": "GET", "url": "http://localhost:8083/api/drivers/available" }
+        },
+        {
+          "name": "Create Driver",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Trương Quốc Huy\",\n  \"phone\": \"0931000199\",\n  \"licenseNumber\": \"B2-790199\",\n  \"vehicleType\": \"MOTORBIKE\",\n  \"vehiclePlate\": \"59X3-66889\",\n  \"zone\": \"TP. Hồ Chí Minh\",\n  \"status\": \"AVAILABLE\"\n}"
+            },
+            "url": "http://localhost:8083/api/drivers"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Assignment Service (8084)",
+      "item": [
+        {
+          "name": "Get All Assignments",
+          "request": { "method": "GET", "url": "http://localhost:8084/api/assignments" }
+        },
+        {
+          "name": "Assign Driver to Delivery (RestClient + RabbitMQ)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"deliveryId\": 4,\n  \"driverId\": 1,\n  \"note\": \"Phân công giao trong ngày\"\n}"
+            },
+            "url": "http://localhost:8084/api/assignments"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Payment Service (8085)",
+      "item": [
+        {
+          "name": "Get All Payments",
+          "request": { "method": "GET", "url": "http://localhost:8085/api/payments" }
+        },
+        {
+          "name": "Confirm Payment PAID (RestClient check)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paymentMethod\": \"COD\",\n  \"note\": \"Đã thu tiền mặt từ người nhận\"\n}"
+            },
+            "url": "http://localhost:8085/api/payments/2/pay"
+          }
+        }
+      ]
+    }
+  ]
+}

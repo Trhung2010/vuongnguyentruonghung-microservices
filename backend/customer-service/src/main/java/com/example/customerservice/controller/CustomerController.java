@@ -3,6 +3,7 @@ package com.example.customerservice.controller;
 import com.example.customerservice.dto.CustomerAddressResponse;
 import com.example.customerservice.dto.CustomerRequest;
 import com.example.customerservice.dto.CustomerResponse;
+import com.example.customerservice.dto.PageResponse;
 import com.example.customerservice.service.CustomerAddressService;
 import com.example.customerservice.service.CustomerService;
 import jakarta.validation.Valid;
@@ -27,6 +28,15 @@ public class CustomerController {
     @GetMapping
     public List<CustomerResponse> getAll() {
         return customerService.getAll();
+    }
+
+    @GetMapping("/search")
+    public PageResponse<CustomerResponse> search(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return customerService.search(keyword, status, page, size);
     }
 
     @GetMapping("/{id}")

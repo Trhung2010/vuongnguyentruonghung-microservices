@@ -25,6 +25,39 @@ export const CUSTOMER_STATUS_META = {
   INACTIVE: { label: "Tạm khóa", className: "badge-danger" },
 };
 
+export const DRIVER_STATUS_META = {
+  AVAILABLE: { label: "Sẵn sàng", className: "badge-success" },
+  BUSY: { label: "Đang giao hàng", className: "badge-warning" },
+  INACTIVE: { label: "Nghỉ / Tạm khóa", className: "badge-danger" },
+};
+
+export const ASSIGNMENT_STATUS_META = {
+  WAITING_ASSIGNMENT: { label: "Chờ phân công", className: "badge-warning" },
+  ASSIGNED: { label: "Đã phân công", className: "badge-info" },
+  IN_TRANSIT: { label: "Đang vận chuyển", className: "badge-primary" },
+  COMPLETED: { label: "Hoàn thành", className: "badge-success" },
+  CANCELLED: { label: "Đã hủy", className: "badge-danger" },
+};
+
+export const PAYMENT_STATUS_META = {
+  UNPAID: { label: "Chưa thanh toán", className: "badge-warning" },
+  PAID: { label: "Đã thanh toán", className: "badge-success" },
+  REFUNDED: { label: "Đã hoàn tiền", className: "badge-info" },
+  CANCELLED: { label: "Đã hủy", className: "badge-danger" },
+};
+
+export const VEHICLE_TYPE_LABELS = {
+  MOTORBIKE: "Xe máy",
+  VAN: "Xe tải nhỏ (Van)",
+  TRUCK: "Xe tải",
+};
+
+export const PAYMENT_METHOD_LABELS = {
+  COD: "Thu hộ COD",
+  BANK_TRANSFER: "Chuyển khoản",
+  EWALLET: "Ví điện tử",
+};
+
 export function extractApiError(error, fallbackMessage = "Có lỗi xảy ra!") {
   const data = error?.response?.data;
   if (!data) {

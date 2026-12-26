@@ -2,13 +2,17 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { deliveryService } from "../../services/deliveryService";
 import { customerService } from "../../services/customerService";
+import { assignmentService } from "../../services/assignmentService";
+import { paymentService } from "../../services/paymentService";
 import StatusBadge from "../../components/StatusBadge";
-import { extractApiError, formatCurrency, formatDateTime } from "../../utils/formatters";
+import { extractApiError, formatCurrency, formatDateTime, PAYMENT_METHOD_LABELS } from "../../utils/formatters";
 
 export default function TrackingPage() {
   const [searchParams] = useSearchParams();
   const [trackingCode, setTrackingCode] = useState(searchParams.get("code") || "");
   const [delivery, setDelivery] = useState(null);
+  const [assignment, setAssignment] = useState(null);
+  const [payment, setPayment] = useState(null);
   const [customers, setCustomers] = useState([]);
   const [selectedCustomerId, setSelectedCustomerId] = useState("");
   const [customerDeliveries, setCustomerDeliveries] = useState([]);
@@ -26,14 +30,28 @@ export default function TrackingPage() {
     }
   }, [searchParams]);
 
+  async function loadRelatedInfo(deliveryId) {
+    setAssignment(null);
+    setPayment(null);
+    const [assignRes, payRes] = await Promise.allSettled([
+      assignmentService.getByDeliveryId(deliveryId),
+      paymentService.getByDeliveryId(deliveryId),
+    ]);
+    if (assignRes.status === "fulfilled") setAssignment(assignRes.value);
+    if (payRes.status === "fulfilled") setPayment(payRes.value);
+  }
+
   async function lookupByCode(code) {
     if (!code.trim()) return;
     setError("");
     setDelivery(null);
+    setAssignment(null);
+    setPayment(null);
     try {
       setLoading(true);
       const data = await deliveryService.getByTrackingCode(code.trim());
       setDelivery(data);
+      await loadRelatedInfo(data.id);
     } catch (err) {
       setError(extractApiError(err, "Không tìm thấy vận đơn."));
     } finally {
@@ -132,6 +150,38 @@ export default function TrackingPage() {
               <p><strong>Ngày tạo:</strong> {formatDateTime(delivery.createdAt)}</p>
             </div>
           </div>
+
+          <hr style={{ border: "none", borderTop: "1px dashed #cbd5e1", margin: "16px 0" }} />
+
+          <div className="grid-2">
+            <div>
+              <h3 style={{ fontSize: "1rem", marginBottom: 8 }}>Thông tin điều phối tài xế (Assignment Service)</h3>
+              {assignment ? (
+                <>
+                  <p><strong>Trạng thái phân công:</strong> <StatusBadge status={assignment.status} type="assignment" /></p>
+                  <p><strong>Tài xế:</strong> {assignment.driverName || "Chưa gán tài xế"}</p>
+                  {assignment.driverPhone && (
+                    <p><strong>Liên hệ / Biển số:</strong> {assignment.driverPhone} · {assignment.vehiclePlate}</p>
+                  )}
+                </>
+              ) : (
+                <p style={{ color: "#64748b" }}>Chưa có thông tin điều phối hoặc Assignment Service chưa bật.</p>
+              )}
+            </div>
+
+            <div>
+              <h3 style={{ fontSize: "1rem", marginBottom: 8 }}>Thông tin thanh toán (Payment Service)</h3>
+              {payment ? (
+                <>
+                  <p><strong>Mã hóa đơn:</strong> {payment.paymentCode} · <StatusBadge status={payment.status} type="payment" /></p>
+                  <p><strong>Phương thức:</strong> {PAYMENT_METHOD_LABELS[payment.paymentMethod] || payment.paymentMethod}</p>
+                  <p><strong>Tổng cần thu:</strong> {formatCurrency(payment.totalAmount)}</p>
+                </>
+              ) : (
+                <p style={{ color: "#64748b" }}>Chưa có hóa đơn hoặc Payment Service chưa bật.</p>
+              )}
+            </div>
+          </div>
         </div>
       )}
 
@@ -166,6 +216,7 @@ export default function TrackingPage() {
                           onClick={() => {
                             setTrackingCode(item.trackingCode);
                             setDelivery(item);
+                            loadRelatedInfo(item.id);
                           }}
                         >
                           {item.trackingCode}
