@@ -1,4 +1,5 @@
 -- Script tao Database va du lieu mau cho Driver Service (MySQL)
+SET NAMES utf8mb4;
 CREATE DATABASE IF NOT EXISTS driver_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE driver_db;
 

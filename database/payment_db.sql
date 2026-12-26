@@ -1,4 +1,5 @@
 -- Script tao Database va du lieu mau cho Payment Service (MySQL)
+SET NAMES utf8mb4;
 CREATE DATABASE IF NOT EXISTS payment_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE payment_db;
 
